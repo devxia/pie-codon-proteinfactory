@@ -87,6 +87,25 @@ struct ProteinServiceClientTests {
         }
     }
 
+    @Test func stripsLeadingMethioninesBeforeSendingAndVerifiesDnaWithoutStartATG() async throws {
+        let parameters = OptimizationParameters(startPolicy: .stripLeadingMethionine)
+        let record = try makeRecord(sequence: "MMAM", parameters: parameters)
+        let client = makeClient(.response(chunks: [Data(#"{"success":1,"seq":"GCTATG"}"#.utf8)]))
+
+        let outcome = await client.submit(record: record, parameters: parameters)
+
+        guard case .completed(let result, httpStatus: 200) = outcome else {
+            Issue.record("Expected DNA matching the trimmed sequence")
+            return
+        }
+        #expect(record.originalSequence.value == "MMAM")
+        #expect(result.dna == "GCTATG")
+        let body = try #require(MockURLProtocol.lastBody)
+        let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: String])
+        #expect(json["sequence"] == "AM")
+        #expect(json["startPolicy"] == nil)
+    }
+
     @Test func defaultTimeoutIsOneHundredTwentySeconds() {
         let client = ProteinServiceClient()
         #expect(client.configuration.timeoutIntervalForRequest == 120)

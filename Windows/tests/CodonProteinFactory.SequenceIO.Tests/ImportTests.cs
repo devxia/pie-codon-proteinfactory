@@ -21,6 +21,25 @@ public sealed class ImportTests
     }
 
     [Fact]
+    public void PreviewRemovesOnlyLeadingMethioninesAndExcludesEmptyRows()
+    {
+        var rows = SequenceImport.ReadFasta(">one\nmaM\n>several\nm m WM*\n>none\nAWM\n>single\nM\n>only\nMM*");
+        var parameters = new OptimizationParameters { StartPolicy = StartCodonPolicy.StripLeadingMethionine, StopPolicy = StopPolicy.Add };
+        var preview = SequenceImport.Validate(rows, parameters.StopPolicy, parameters.StartPolicy);
+        Assert.Equal(["MAM", "MMWM*", "AWM", "M", "MM*"], preview.Rows.Select(row => row.Original!.Value));
+        Assert.Equal(["AM*", "WM*", "AWM*"], preview.Rows.Where(row => row.Issues.Count == 0).Select(row => row.Submitted!.Value));
+        Assert.All(preview.Rows.Skip(3), row =>
+        {
+            Assert.Null(row.Submitted);
+            Assert.Single(row.Issues);
+        });
+        var batch = BatchPreparation.Prepare("Leading M", preview.ValidRecords, parameters);
+        Assert.Equal(["MAM", "MMWM*", "AWM"], batch.Records.Select(record => record.OriginalSequence.Value));
+        Assert.Equal(["AM*", "WM*", "AWM*"], batch.Records.Select(record => record.Sequence.Value));
+        PreviewIntegrity.Verify(batch);
+    }
+
+    [Fact]
     public void AcceptsGb18030AndSemicolonWithoutConfusingQuotedColumns()
     {
         var encoding = CodePagesEncodingProvider.Instance.GetEncoding(54936)!;

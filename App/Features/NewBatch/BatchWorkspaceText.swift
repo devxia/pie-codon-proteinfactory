@@ -35,6 +35,7 @@ extension StartCodonPolicy {
         case .none: "batch.start.none"
         case .always: "batch.start.always"
         case .ifNotMethionine: "batch.start.ifNotMethionine"
+        case .stripLeadingMethionine: "batch.start.stripLeadingMethionine"
         }
     }
 
@@ -43,6 +44,7 @@ extension StartCodonPolicy {
         case .none: "batch.start.none.hint"
         case .always: "batch.start.always.hint"
         case .ifNotMethionine: "batch.start.ifNotMethionine.hint"
+        case .stripLeadingMethionine: "batch.start.stripLeadingMethionine.hint"
         }
     }
 }
@@ -86,6 +88,7 @@ private extension RecordInputError {
         case .sequence(.misplacedStop(let position)): "batch.error.misplacedStop \(position)"
         case .sequence(.tooLong(let limit)): "batch.error.proteinLength \(limit)"
         case .sequence(.stopAdditionExceedsLimit(let limit)): "batch.error.addStopLimit \(limit)"
+        case .sequence(.emptyAfterRemovingLeadingMethionine): "batch.error.emptyAfterRemovingLeadingMethionine"
         }
     }
 }

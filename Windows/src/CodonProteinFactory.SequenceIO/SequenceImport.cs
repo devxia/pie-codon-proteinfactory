@@ -111,7 +111,7 @@ public static class SequenceImport
         return records.AsReadOnly();
     }
 
-    public static ImportPreview Validate(IEnumerable<ImportRow> inputs, StopPolicy stopPolicy)
+    public static ImportPreview Validate(IEnumerable<ImportRow> inputs, StopPolicy stopPolicy, StartCodonPolicy startPolicy = StartCodonPolicy.None)
     {
         return new ImportPreview(inputs.Select(input =>
         {
@@ -126,7 +126,7 @@ public static class SequenceImport
                 try
                 {
                     original = ProteinSequence.Parse(input.Sequence);
-                    submitted = original.Apply(stopPolicy);
+                    submitted = original.Apply(startPolicy, stopPolicy);
                 }
                 catch (DomainException error) { issues.Add(error.Message); }
             }

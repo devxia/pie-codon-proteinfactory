@@ -82,9 +82,11 @@
 "batch.start.none" = "不添加";
 "batch.start.always" = "一律添加 ATG";
 "batch.start.ifNotMethionine" = "首个氨基酸非 M 时添加";
+"batch.start.stripLeadingMethionine" = "不添加且去除序列首个M";
 "batch.start.none.hint" = "此策略无需额外的 ATG。蛋白序列保持不变。";
 "batch.start.always.hint" = "此策略要求每条 DNA 结果都包含额外的起始 ATG。蛋白序列保持不变。";
 "batch.start.ifNotMethionine.hint" = "首个氨基酸不是 M 时，此策略要求 DNA 结果包含额外的起始 ATG。蛋白序列保持不变。";
+"batch.start.stripLeadingMethionine.hint" = "联网优化前去除蛋白序列开头连续的 M，不额外添加起始 ATG。";
 "batch.stop" = "终止密码子";
 "batch.stop.preserve" = "保留原状态";
 "batch.stop.add" = "缺少时补 *";
@@ -118,6 +120,7 @@
 "batch.error.missingSequenceCell" = "缺少蛋白序列单元格。";
 "batch.error.recordName" = "请输入最多 300 个字符的记录名称，不要包含控制字符。";
 "batch.error.emptyProtein" = "蛋白序列为空。";
+"batch.error.emptyAfterRemovingLeadingMethionine" = "去除开头的 M 后没有剩余氨基酸。";
 "batch.error.invalidResidue %lld" = "序列第 %lld 位的氨基酸代码无效。";
 "batch.error.misplacedStop %lld" = "表示终止密码子的星号（*）只能在序列末尾出现一次。请检查第 %lld 位。";
 "batch.error.proteinLength %lld" = "规范化序列超过 %lld 个字符的上限。";

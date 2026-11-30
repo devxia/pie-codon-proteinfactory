@@ -101,7 +101,7 @@ internal sealed partial class WorkspaceView
         host.SelectionChanged += (_, _) => { if (host.SelectedIndex >= 0) species = hosts[host.SelectedIndex]; };
         var starts = Enum.GetValues<StartCodonPolicy>();
         var start = Choice("Start", starts.Select(value => L(value.ToString())), Array.IndexOf(starts, startPolicy));
-        start.SelectionChanged += (_, _) => { if (start.SelectedIndex >= 0) startPolicy = starts[start.SelectedIndex]; };
+        start.SelectionChanged += (_, _) => { if (start.SelectedIndex >= 0) startPolicy = starts[start.SelectedIndex]; UpdateInputSummary(); };
         var stops = Enum.GetValues<StopPolicy>();
         var stop = Choice("StopPolicy", stops.Select(value => L(value.ToString())), Array.IndexOf(stops, stopPolicy));
         stop.SelectionChanged += (_, _) => { if (stop.SelectedIndex >= 0) stopPolicy = stops[stop.SelectedIndex]; UpdateInputSummary(); };
@@ -286,14 +286,13 @@ internal sealed partial class WorkspaceView
         var book = workbook;
         var file = fasta;
         var selection = mapping;
-        var policy = stopPolicy;
-        _ = SummarizeAsync(revision, text, name, book, file, selection, policy);
+        _ = SummarizeAsync(revision, text, name, book, file, selection, stopPolicy, startPolicy);
     }
 
     private int summaryGeneration;
 
     private async Task SummarizeAsync(int revision, string text, string name, IReadOnlyList<Sheet>? book,
-        IReadOnlyList<ImportRow>? file, ColumnMapping selection, StopPolicy policy)
+        IReadOnlyList<ImportRow>? file, ColumnMapping selection, StopPolicy stop, StartCodonPolicy start)
     {
         string message;
         IReadOnlyList<RowValidation> examples = [];
@@ -303,7 +302,7 @@ internal sealed partial class WorkspaceView
             await Task.Delay(180);
             if (revision != summaryGeneration || section != "NewBatch" || closing) return;
             var result = await Task.Run(() => SequenceImport.Validate(book is not null ? SequenceImport.MapColumns(book, selection)
-                : file ?? SequenceImport.ReadFasta(text, name), policy));
+                : file ?? SequenceImport.ReadFasta(text, name), stop, start));
             int valid = result.Rows.Count(row => row.Issues.Count == 0);
             message = F("Validated", valid, result.Rows.Count - valid);
             examples = result.Rows.OrderByDescending(row => row.Issues.Count > 0).Take(3).ToArray();
@@ -333,7 +332,7 @@ internal sealed partial class WorkspaceView
         var selection = mapping;
         var parameters = Parameters();
         var result = await Task.Run(() => SequenceImport.Validate(book is not null ? SequenceImport.MapColumns(book, selection)
-            : file ?? SequenceImport.ReadFasta(text, label), parameters.StopPolicy));
+            : file ?? SequenceImport.ReadFasta(text, label), parameters.StopPolicy, parameters.StartPolicy));
         if (closing || section != "NewBatch") return;
         validation = result;
         preview = null;

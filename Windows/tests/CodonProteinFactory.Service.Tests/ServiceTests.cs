@@ -43,6 +43,27 @@ public sealed class ServiceTests
     }
 
     [Fact]
+    public async Task SendsTrimmedProteinAndVerifiesDnaWithoutStartAtg()
+    {
+        var parameters = new OptimizationParameters { StartPolicy = StartCodonPolicy.StripLeadingMethionine };
+        var batch = BatchPreparation.Prepare("Leading M", [new("row", "MMAM")], parameters);
+        var record = Assert.Single(batch.Records);
+        Assert.Equal("MMAM", record.OriginalSequence.Value);
+        var transport = new FakeTransport(async (message, token) =>
+        {
+            using var body = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(token));
+            Assert.Equal("AM", body.RootElement.GetProperty("sequence").GetString());
+            Assert.False(body.RootElement.TryGetProperty("startPolicy", out _));
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"success":1,"seq":"GCTATG"}""") };
+        });
+        using var client = new ProteinServiceClient(transport, TimeSpan.FromSeconds(1));
+        var receipt = await client.SubmitAsync(new ServiceRequest(record, parameters));
+        Assert.Equal(ReceiptCode.Verified, receipt.Code);
+        Assert.Equal("GCTATG", receipt.Result?.Dna);
+        Assert.Equal(1, transport.Calls);
+    }
+
+    [Fact]
     public async Task IdentifiesTheNativeClientSoTheServerReturnsAResult()
     {
         var transport = new FakeTransport((message, _) =>

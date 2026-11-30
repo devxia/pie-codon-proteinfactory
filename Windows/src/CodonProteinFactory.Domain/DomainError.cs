@@ -7,7 +7,8 @@ public enum DomainErrorCode
     MotifsTooLong, InvalidMotif, EmptyDna, InvalidBase, IncorrectDnaLength, TranslationMismatch,
     UnexpectedStop, MissingTerminalStop, ForbiddenMotif, MissingDna, DnaHashMismatch,
     EndpointMismatch, FingerprintMismatch, RecordLayoutMismatch, InputHashMismatch,
-    InvalidBatchState, RecordRunning, UnknownRequiresConfirmation, NoPendingRecords, AttemptLimit
+    InvalidBatchState, RecordRunning, UnknownRequiresConfirmation, NoPendingRecords, AttemptLimit,
+    EmptyAfterRemovingLeadingMethionine
 }
 
 public sealed class DomainException(DomainErrorCode code, string message, int? position = null, int? sourceRow = null,

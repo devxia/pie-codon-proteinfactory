@@ -9,7 +9,7 @@ public enum Species
 }
 
 public enum StopPolicy { Preserve, Add }
-public enum StartCodonPolicy { None, Always, IfNotMethionine }
+public enum StartCodonPolicy { None, Always, IfNotMethionine, StripLeadingMethionine }
 public enum RestrictionEnzyme { EcoRI, BamHI, HindIII, BsaI, BsmBI, NotI, NdeI, XhoI }
 
 public static class ParameterValues
@@ -46,7 +46,7 @@ public static class ParameterValues
 
     public static int PrefixLength(this StartCodonPolicy policy, ProteinSequence sequence) => policy switch
     {
-        StartCodonPolicy.None => 0,
+        StartCodonPolicy.None or StartCodonPolicy.StripLeadingMethionine => 0,
         StartCodonPolicy.Always => 3,
         StartCodonPolicy.IfNotMethionine => sequence.Value[0] == 'M' ? 0 : 3,
         _ => throw new ArgumentOutOfRangeException(nameof(policy))

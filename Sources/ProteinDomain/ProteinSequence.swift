@@ -14,6 +14,7 @@ public enum ProteinSequenceError: Error, Equatable, Sendable {
     case misplacedStop(position: Int)
     case tooLong(limit: Int)
     case stopAdditionExceedsLimit(limit: Int)
+    case emptyAfterRemovingLeadingMethionine
 }
 
 public struct ProteinSequence: Equatable, Hashable, Sendable {
@@ -49,6 +50,18 @@ public struct ProteinSequence: Equatable, Hashable, Sendable {
 
     private init(validated value: String) {
         self.value = value
+    }
+
+    public func applying(_ parameters: OptimizationParameters) throws -> Self {
+        var sequence = self
+        if parameters.startPolicy == .stripLeadingMethionine, value.first == "M" {
+            let remaining = value.drop(while: { $0 == "M" })
+            guard let first = remaining.first, first != "*" else {
+                throw ProteinSequenceError.emptyAfterRemovingLeadingMethionine
+            }
+            sequence = Self(validated: String(remaining))
+        }
+        return try sequence.applying(parameters.stopPolicy)
     }
 
     public func applying(_ stopPolicy: StopPolicy) throws -> Self {

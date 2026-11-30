@@ -58,7 +58,7 @@ extension ProteinImport {
 
         var total = 0
         let records = try input.enumerated().map { index, record in
-            let result = try validateRecord(record, position: index + 1, stopPolicy: parameters.stopPolicy)
+            let result = try validateRecord(record, position: index + 1, parameters: parameters)
             total += result.originalSequence?.value.utf8.count ?? 0
             return result
         }
@@ -93,7 +93,7 @@ extension ProteinImport {
     }
 
     private static func validateRecord(
-        _ record: ProteinImportRecord, position: Int, stopPolicy: StopPolicy
+        _ record: ProteinImportRecord, position: Int, parameters: OptimizationParameters
     ) throws -> ProteinImportRecordValidation {
         var issues: [ProteinImportRecordIssue] = []
         let name = record.rawName.flatMap(BatchPreparation.validatedRecordName)
@@ -108,7 +108,7 @@ extension ProteinImport {
             do {
                 let sequence = try ProteinSequence(raw)
                 original = sequence
-                _ = try sequence.applying(stopPolicy)
+                _ = try sequence.applying(parameters)
             } catch let error as ProteinSequenceError {
                 issues.append(.input(.sequence(error)))
             }

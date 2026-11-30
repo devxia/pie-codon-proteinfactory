@@ -126,13 +126,14 @@ public enum StartCodonPolicy: String, CaseIterable, Hashable, Sendable {
     case none
     case always
     case ifNotMethionine
+    case stripLeadingMethionine
 
     public static let codon = "ATG"
 
     /// The prefix is added to returned DNA only, never to the submitted protein.
     public func prependsATG(to sequence: ProteinSequence) -> Bool {
         switch self {
-        case .none: false
+        case .none, .stripLeadingMethionine: false
         case .always: true
         case .ifNotMethionine: sequence.value.first != "M"
         }

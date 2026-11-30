@@ -48,6 +48,16 @@ public sealed record ProteinSequence
         return new ProteinSequence(residues.ToString());
     }
 
+    public ProteinSequence Apply(StartCodonPolicy startPolicy, StopPolicy stopPolicy)
+    {
+        if (startPolicy != StartCodonPolicy.StripLeadingMethionine || Value[0] != 'M') return Apply(stopPolicy);
+        string remaining = Value.TrimStart('M');
+        if (remaining.Length == 0 || remaining[0] == '*')
+            throw new DomainException(DomainErrorCode.EmptyAfterRemovingLeadingMethionine,
+                "No amino acids remain after removing the leading M residues.");
+        return new ProteinSequence(remaining).Apply(stopPolicy);
+    }
+
     public ProteinSequence Apply(StopPolicy policy)
     {
         if (policy != StopPolicy.Add || HasTerminalStop) return this;

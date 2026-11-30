@@ -42,7 +42,7 @@ struct PersistenceSchemaTests {
             try sql.read { db throws in
                 #expect(try PersistenceSchema.checkVersion(db) == ProteinStore.currentSchemaVersion)
                 #expect(try String.fetchAll(db, sql: "SELECT migration FROM schema_metadata ORDER BY version") ==
-                    ["initial", "historyIndexes", "startCodonPolicy"])
+                    ["initial", "historyIndexes", "startCodonPolicy", "stripLeadingMethionine"])
                 #expect(try String.fetchOne(db, sql: "SELECT applied_at FROM schema_metadata WHERE version = 2")?.isEmpty == false)
                 #expect(try String.fetchOne(db, sql: "SELECT name FROM sqlite_schema WHERE type = 'index' AND name = 'batches_updated'") != nil)
             }
@@ -79,13 +79,72 @@ struct PersistenceSchemaTests {
                 try sql.write { db in try insertLegacyBatch(existing, into: db) }
             }
             let store = try ProteinStore(url: url)
-            #expect(ProteinStore.currentSchemaVersion == 3)
+            #expect(ProteinStore.currentSchemaVersion == 4)
             #expect(try store.batch(id: existing.id) == existing)
             #expect(try store.batch(id: existing.id)?.parameters.startPolicy == StartCodonPolicy.none)
             let sql = try DatabaseQueue(path: url.path)
             try sql.read { db throws in
                 #expect(try String.fetchOne(db, sql: "SELECT start_policy FROM batches") == "none")
-                #expect(try Int.fetchOne(db, sql: "SELECT max(version) FROM schema_metadata") == 3)
+                #expect(try Int.fetchOne(db, sql: "SELECT max(version) FROM schema_metadata") == 4)
+            }
+        }
+    }
+
+    @Test func upgradesVersionThreeWithoutChangingExistingPoliciesOrRecords() throws {
+        try withTemporaryDatabase { url in
+            let policies: [StartCodonPolicy] = [.none, .always, .ifNotMethionine]
+            let batches = try policies.map { policy in
+                var batch = try sampleBatch(parameters: .init(startPolicy: policy))
+                batch.records[0].attempts = [sampleAttempt(1)]
+                return batch
+            }
+            let presets = batches.map {
+                ParameterPreset(id: UUID(), name: $0.parameters.startPolicy.rawValue, parameters: $0.parameters,
+                                createdAt: $0.createdAt)
+            }
+            do {
+                let sql = try DatabaseQueue(path: url.path)
+                try PersistenceSchema.migrator.migrate(sql, upTo: "startCodonPolicy")
+                try sql.write { db in
+                    for batch in batches {
+                        try StoredBatch(batch).insert(db)
+                        for record in batch.records {
+                            try StoredRecord(record).insert(db)
+                            for attempt in record.attempts { try StoredAttempt(attempt, recordID: record.id).insert(db) }
+                        }
+                    }
+                    for preset in presets { try StoredPreset(preset).insert(db) }
+                }
+            }
+
+            let store = try ProteinStore(url: url)
+            for batch in batches { #expect(try store.batch(id: batch.id) == batch) }
+            let allPresets = try store.presets()
+            for preset in presets { #expect(allPresets.contains(preset)) }
+            let parameters = OptimizationParameters(startPolicy: .stripLeadingMethionine)
+            let newBatch = try BatchPreparation.prepare(name: "New policy", input: .records([.init(name: "row", sequence: "MA")]),
+                                                        parameters: parameters)
+            try store.saveBatch(newBatch)
+            let newPreset = try store.createPreset(name: "New policy", parameters: parameters)
+            let reopened = try ProteinStore(url: url)
+            #expect(try reopened.batch(id: newBatch.id) == newBatch)
+            #expect(try reopened.presets().contains(newPreset))
+        }
+    }
+
+    @Test func failedStartPolicyMigrationKeepsBothTablesAtVersionThree() throws {
+        try withTemporaryDatabase { url in
+            let existing = try sampleBatch(parameters: .init(startPolicy: .always))
+            let sql = try DatabaseQueue(path: url.path)
+            try PersistenceSchema.migrator.migrate(sql, upTo: "startCodonPolicy")
+            try sql.write { db in
+                try StoredBatch(existing).insert(db)
+                try db.execute(sql: "CREATE INDEX presets_start_policy ON presets(start_policy)")
+            }
+            #expect(throws: PersistenceError.migrationFailed) { try ProteinStore(url: url) }
+            try sql.read { db throws in
+                #expect(try PersistenceSchema.checkVersion(db) == 3)
+                #expect(try String.fetchOne(db, sql: "SELECT start_policy FROM batches") == "always")
             }
         }
     }
@@ -123,7 +182,7 @@ struct PersistenceSchemaTests {
         }
     }
 
-    @Test(arguments: [1, 2, 3]) func startupRejectsMissingColumnBeforeWriting(version: Int) throws {
+    @Test(arguments: [1, 2, 3, 4]) func startupRejectsMissingColumnBeforeWriting(version: Int) throws {
         try withTemporaryDatabase { url in
             var queued = try sampleBatch()
             queued.status = .queued

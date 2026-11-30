@@ -89,11 +89,16 @@ struct DNAValidationTests {
     @Test func startCodonPoliciesValidateExistingDNAPrefixes() throws {
         let alanine = try ProteinSequence("A*")
         let methionine = try ProteinSequence("M*")
-        #expect(StartCodonPolicy.allCases.map(\.rawValue) == ["none", "always", "ifNotMethionine"])
+        #expect(StartCodonPolicy.allCases.map(\.rawValue) == ["none", "always", "ifNotMethionine", "stripLeadingMethionine"])
         #expect(!StartCodonPolicy.none.prependsATG(to: alanine))
         #expect(StartCodonPolicy.always.prependsATG(to: methionine))
         #expect(!StartCodonPolicy.ifNotMethionine.prependsATG(to: methionine))
         #expect(StartCodonPolicy.ifNotMethionine.prependsATG(to: alanine))
+        #expect(!StartCodonPolicy.stripLeadingMethionine.prependsATG(to: alanine))
+        #expect(try DNAValidation.verify("GCTTAA", against: alanine, startPolicy: .stripLeadingMethionine).dna == "GCTTAA")
+        #expect(throws: DNAValidationError.incorrectLength(expected: 6, actual: 9)) {
+            try DNAValidation.verify("ATGGCTTAA", against: alanine, startPolicy: .stripLeadingMethionine)
+        }
 
         for policy in [StartCodonPolicy.always, .ifNotMethionine] {
             let verified = try DNAValidation.verify("atgGCTTAA", against: alanine, startPolicy: policy)

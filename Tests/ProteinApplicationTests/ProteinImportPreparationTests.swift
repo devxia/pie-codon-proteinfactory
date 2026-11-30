@@ -84,6 +84,21 @@ struct ProteinImportPreparationTests {
         #expect(legacy.records[0].sequence.value == "A*")
     }
 
+    @Test func stripsOnlyLeadingMethioninesAndRejectsRowsWithNoRemainingResidue() throws {
+        let parameters = OptimizationParameters(startPolicy: .stripLeadingMethionine, stopPolicy: .add)
+        let valid = try ProteinImport.read(pastedText: ">one\nmaM\n>several\nm m WM*\n>none\nAWM")
+        let validation = try ProteinImport.validate(valid, parameters: parameters)
+        let preview = try ProteinImport.prepare(name: "Leading M", validation: validation)
+        #expect(preview.records.map(\.originalSequence.value) == ["MAM", "MMWM*", "AWM"])
+        #expect(preview.records.map(\.submittedSequence.value) == ["AM*", "WM*", "AWM*"])
+        try PreviewIntegrity.verify(preview.batch)
+
+        let invalid = try ProteinImport.read(pastedText: ">single\nM\n>only\nMM*")
+        let issues = try ProteinImport.validate(invalid, parameters: parameters)
+        #expect(issues.records.map(\.issues) == Array(repeating: [.input(.sequence(.emptyAfterRemovingLeadingMethionine))], count: 2))
+        #expect(!issues.isValid)
+    }
+
     @Test func previewExposesFrozenLocalSummaryAndBatchErrors() throws {
         let source = ">first\n a Q\n>already\nW*\n"
         let records = try ProteinImport.read(pastedText: source)

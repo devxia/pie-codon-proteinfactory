@@ -82,9 +82,11 @@
 "batch.start.none" = "Do Not Add";
 "batch.start.always" = "Always Add ATG";
 "batch.start.ifNotMethionine" = "Add If First Residue Is Not M";
+"batch.start.stripLeadingMethionine" = "Do Not Add; Remove Leading M";
 "batch.start.none.hint" = "This policy calls for no extra ATG. The protein remains unchanged.";
 "batch.start.always.hint" = "This policy calls for an extra ATG in every DNA result. The protein remains unchanged.";
 "batch.start.ifNotMethionine.hint" = "This policy calls for an extra ATG when the first amino acid is other than M. The protein remains unchanged.";
+"batch.start.stripLeadingMethionine.hint" = "Removes all consecutive M residues from the beginning of the protein before optimization. No start ATG is added.";
 "batch.stop" = "Stop Codon";
 "batch.stop.preserve" = "Preserve";
 "batch.stop.add" = "Add * if Missing";
@@ -118,6 +120,7 @@
 "batch.error.missingSequenceCell" = "The protein sequence cell is missing.";
 "batch.error.recordName" = "Enter a record name of up to 300 characters without control characters.";
 "batch.error.emptyProtein" = "The protein sequence is blank.";
+"batch.error.emptyAfterRemovingLeadingMethionine" = "No amino acids remain after removing the leading M residues.";
 "batch.error.invalidResidue %lld" = "Invalid amino-acid code at sequence position %lld.";
 "batch.error.misplacedStop %lld" = "Use a single asterisk (*) at the end to indicate a stop codon. Check position %lld.";
 "batch.error.proteinLength %lld" = "The normalized sequence exceeds the %lld-character limit.";

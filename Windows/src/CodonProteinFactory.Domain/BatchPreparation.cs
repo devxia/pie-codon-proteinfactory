@@ -27,7 +27,7 @@ public static class BatchPreparation
             try
             {
                 original = ProteinSequence.Parse(input.Sequence);
-                submitted = original.Apply(parameters.StopPolicy);
+                submitted = original.Apply(parameters.StartPolicy, parameters.StopPolicy);
             }
             catch (DomainException error)
             {

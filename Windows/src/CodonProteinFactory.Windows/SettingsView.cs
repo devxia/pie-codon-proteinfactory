@@ -32,7 +32,7 @@ internal sealed partial class WorkspaceView
             await SaveSettingsAsync();
         });
         var preferences = Section("AppearanceOptions", Symbol.Setting, appearance, language,
-            QuietText(F("Version", typeof(WorkspaceView).Assembly.GetName().Version?.ToString(3) ?? "0.1.0")));
+            QuietText(F("Version", typeof(WorkspaceView).Assembly.GetName().Version?.ToString(3) ?? L("Unknown"))));
         var data = Section("LocalWorkspace", Symbol.Folder, QuietText(L("DataExplanation")), Text(store.DirectoryPath), ActionButton("OpenData", () =>
         {
             Process.Start(new ProcessStartInfo(store.DirectoryPath) { UseShellExecute = true });

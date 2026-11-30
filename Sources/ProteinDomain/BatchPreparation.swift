@@ -68,7 +68,7 @@ public enum BatchPreparation {
             let submitted: ProteinSequence
             do {
                 original = try ProteinSequence(input.sequence)
-                submitted = try original.applying(parameters.stopPolicy)
+                submitted = try original.applying(parameters)
             } catch let error as ProteinSequenceError {
                 throw BatchInputError.record(location: location, reason: .sequence(error))
             }

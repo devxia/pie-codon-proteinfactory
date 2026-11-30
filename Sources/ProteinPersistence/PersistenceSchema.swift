@@ -1,7 +1,7 @@
 import GRDB
 
 enum PersistenceSchema {
-    static let migrations = ["initial", "historyIndexes", "startCodonPolicy"]
+    static let migrations = ["initial", "historyIndexes", "startCodonPolicy", "stripLeadingMethionine"]
     static let version = migrations.count
 
     // Keep version 1 definitions stable when domain values or storage limits change.
@@ -91,6 +91,9 @@ enum PersistenceSchema {
         "ALTER TABLE presets ADD COLUMN \(startCodonColumn)"
     ]
 
+    private static let extendedStartCodonColumn =
+        "start_policy TEXT NOT NULL DEFAULT 'none' CHECK (start_policy IN ('none', 'always', 'ifNotMethionine', 'stripLeadingMethionine'))"
+
     static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration(migrations[0]) { db in
@@ -104,6 +107,18 @@ enum PersistenceSchema {
         migrator.registerMigration(migrations[2]) { db in
             try db.execute(sql: startCodonColumns.joined(separator: ";\n"))
             try recordMigration(3, in: db)
+        }
+        migrator.registerMigration(migrations[3]) { db in
+            for table in ["batches", "presets"] {
+                try db.execute(sql: """
+                    ALTER TABLE \(table) RENAME COLUMN start_policy TO legacy_start_policy;
+                    ALTER TABLE \(table) ADD COLUMN \(extendedStartCodonColumn);
+                    UPDATE \(table) SET start_policy = legacy_start_policy WHERE legacy_start_policy <> 'none';
+                    ALTER TABLE \(table) DROP COLUMN legacy_start_policy;
+                    """)
+            }
+            try checkDefinitions(db, version: 4)
+            try recordMigration(4, in: db)
         }
         return migrator
     }
@@ -135,6 +150,11 @@ enum PersistenceSchema {
               try migrator.appliedIdentifiers(db) == Set(history) else {
             throw PersistenceError.incompatibleSchema
         }
+        try checkDefinitions(db, version: version)
+        return version
+    }
+
+    private static func checkDefinitions(_ db: Database, version: Int) throws {
         // SQLite retains the CREATE statements for these objects. Compare with the same DDL
         // used by the migrations so columns, keys, foreign keys and CHECK clauses are covered.
         let definitions = try String.fetchSet(db, sql: """
@@ -143,6 +163,7 @@ enum PersistenceSchema {
         var required = initialSchema
         if version >= 2 { required += historyIndexes }
         if version >= 3 {
+            let column = version >= 4 ? extendedStartCodonColumn : startCodonColumn
             // SQLite rewrites ALTER TABLE into the table's final CREATE statement in sqlite_schema.
             // Compare that full definition, including the added NOT NULL, DEFAULT and CHECK clauses.
             required = try required.map { definition in
@@ -151,11 +172,10 @@ enum PersistenceSchema {
                 }
                 let closing = "\n)"
                 guard definition.hasSuffix(closing) else { throw PersistenceError.incompatibleSchema }
-                return String(definition.dropLast(closing.count)) + "\n, \(startCodonColumn))"
+                return String(definition.dropLast(closing.count)) + "\n, \(column))"
             }
         }
         guard definitions.isSuperset(of: required) else { throw PersistenceError.incompatibleSchema }
-        return version
     }
 
     private static func recordMigration(_ version: Int, in db: Database) throws {

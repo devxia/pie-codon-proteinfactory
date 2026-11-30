@@ -10,15 +10,15 @@ macOS 和 Windows 安装包及 SHA-256 校验文件可从 [GitHub Releases](http
 
 ### macOS
 
-需要 **macOS 14 或更新版本**。0.1.0 通用安装包支持 Apple 芯片和 Intel 芯片的 Mac。
+需要 **macOS 14 或更新版本**。0.1.1 通用安装包支持 Apple 芯片和 Intel 芯片的 Mac。
 
-1. 打开 `Pie-Codon-ProteinFactory-0.1.0-macos-universal.dmg`。
+1. 打开 `Pie-Codon-ProteinFactory-0.1.1-macos-universal.dmg`。
 2. 把 **Codon ProteinFactory** 拖到同一窗口里的 **Applications** 快捷方式。
 3. 从访达的「应用程序」打开 **Codon ProteinFactory**。如果 macOS 提示无法验证开发者，先向软件提供方确认安装包来源。
 
 ### Windows 11 x64
 
-当前版本为 **0.1.0 测试版**，支持 Windows 11 25H2 或更新版本。运行 `Pie-Codon-ProteinFactory-0.1.0-win-x64.exe`，在「选择安装位置」保留默认目录 `C:\Program Files\Codon Protein Factory` 或选择其他目录，安装后从「开始」菜单打开 **Codon ProteinFactory**。
+**0.1.1 测试版**支持 Windows 11 25H2 或更新版本。运行 `Pie-Codon-ProteinFactory-0.1.1-win-x64.exe`，在「选择安装位置」保留默认目录 `C:\Program Files\Codon Protein Factory` 或选择其他目录，安装后从「开始」菜单打开 **Codon ProteinFactory**。
 
 Windows 源码、测试和 PowerShell 脚本均位于 `Windows/`，共用测试样例位于 `Compatibility/`。在仓库根目录运行以下命令可测试或重新打包。
 

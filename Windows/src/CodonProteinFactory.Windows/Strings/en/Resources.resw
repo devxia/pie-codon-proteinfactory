@@ -93,6 +93,7 @@
   <data name="None" xml:space="preserve"><value>None</value></data>
   <data name="Always" xml:space="preserve"><value>Always add ATG to DNA</value></data>
   <data name="IfNotMethionine" xml:space="preserve"><value>Add if the protein does not begin with M</value></data>
+  <data name="StripLeadingMethionine" xml:space="preserve"><value>Do not add; remove leading M</value></data>
   <data name="Preserve" xml:space="preserve"><value>Preserve input</value></data>
   <data name="Add" xml:space="preserve"><value>Add if missing</value></data>
   <data name="NoValid" xml:space="preserve"><value>There are no valid records to prepare.</value></data>
